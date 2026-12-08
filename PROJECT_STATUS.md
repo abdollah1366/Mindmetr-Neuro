@@ -24,8 +24,11 @@ The upstream repository was empty. The implementation uses Kotlin and Jetpack Co
 ## Verification
 
 - Seven backend integration tests passed in the API container.
-- Compose configuration, admin JavaScript syntax, and the draft importer were exercised locally.
-- Android verification results will be recorded after the wrapper runs finish.
+- Docker Compose configuration and admin JavaScript syntax passed their checks. The container served health and the admin route. The importer placed all twenty ECT entries in draft state.
+- The Gradle wrapper built the development APK. Android build tools verified its debug signature, SDK levels, labels and adaptive icon.
+- The production AAB built with R8 and passed ZIP integrity verification. The bundle is unsigned because distribution keys were unavailable.
+- All eight JVM tests passed.
+- The Room and RTL Compose instrumentation APK built. Device execution is pending. The Cloud host lacked KVM and had insufficient storage to start the software emulator. The repository includes an emulator CI job.
 
 ## Release gates
 
