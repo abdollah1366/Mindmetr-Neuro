@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">مایندمتر نورو</string>
+    <string name="home">خانه</string>
+    <string name="education">آموزش</string>
+    <string name="quizzes">آزمون‌ها</string>
+    <string name="progress">پیشرفت من</string>
+    <string name="profile">پروفایل</string>
+</resources>

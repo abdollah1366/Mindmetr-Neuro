@@ -6,9 +6,13 @@ plugins {
 android {
     namespace = "ir.mindmetr.neuro.core.database"
     compileSdk = 36
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
     defaultConfig { minSdk = 26 }
 }
-kotlin { jvmToolchain(17) }
+kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 dependencies {
     api(libs.room.runtime)
     implementation(libs.room.ktx)

@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">Mindmetr Neuro</string>
+    <string name="home">Home</string>
+    <string name="education">Learn</string>
+    <string name="quizzes">Quizzes</string>
+    <string name="progress">My progress</string>
+    <string name="profile">Profile</string>
+</resources>
