@@ -1,0 +1,12 @@
+[
+  {"id":"ect","kind":"module","title":"درمان با تشنج الکتریکی","title_en":"Electroconvulsive therapy","body":"آشنایی آموزشی با درمان ECT و پرسش‌هایی که می‌توانید با تیم درمان مطرح کنید."},
+  {"id":"ect-overview","kind":"chapter","parent_id":"ect","title":"آشنایی با ECT","title_en":"Understanding ECT","body":""},
+  {"id":"ect-informed-consent","kind":"lesson","parent_id":"ect-overview","title":"گفت‌وگو و رضایت آگاهانه","title_en":"Discussion and informed consent","body":"در گفت‌وگو با تیم درمان می‌توانید درباره هدف درمان، گزینه‌های دیگر، اثرات احتمالی بر حافظه و برنامه پیگیری سؤال کنید. تصمیم‌گیری برای هر فرد با ارزیابی تیم درمان و بر اساس قوانین محلی انجام می‌شود."},
+  {"id":"ect-faq","kind":"faq","parent_id":"ect","title":"پرسش‌های متداول","title_en":"Frequently asked questions","body":"برای صحبت درباره عوارض احتمالی و پیگیری با چه کسی تماس بگیرم؟ از تیم درمان بخواهید مسیر تماس و پیگیری را برای شما مشخص کند."},
+  {"id":"ect-nursing-checklist","kind":"checklist","parent_id":"ect","title":"چک‌لیست آموزشی ارتباط و مستندسازی","title_en":"Communication and documentation checklist","body":"در محیط آموزشی، مستندسازی رضایت و ثبت پرسش‌های بیمار برای ارجاع به تیم درمان را تمرین کنید. دستورالعمل‌های مرکز و نظارت بالینی را رعایت کنید."},
+  {"id":"ect-clinical-case","kind":"case","parent_id":"ect","title":"تمرین گفت‌وگو درباره حافظه","title_en":"Case discussion about memory","body":"فردی در جلسه آموزش درباره تغییرات حافظه سؤال می‌کند. چگونه نگرانی او را ثبت و برای گفت‌وگو با تیم درمان پیگیری می‌کنید؟"},
+  {"id":"ect-flashcard","kind":"flashcard","parent_id":"ect","title":"رضایت آگاهانه","title_en":"Informed consent","body":"گفت‌وگویی درباره مزایا، خطرات، گزینه‌ها و پرسش‌های فرد، مطابق الزامات محلی."},
+  {"id":"ect-reference-nice","kind":"reference","parent_id":"ect","title":"منبع علمی NICE","title_en":"NICE clinical guidance","body":"https://www.nice.org.uk/guidance/ng222/chapter/recommendations#electroconvulsive-therapy-for-depression"},
+  {"id":"ect-quiz-consent","kind":"quiz","parent_id":"ect","title":"تمرین رضایت آگاهانه","title_en":"Informed consent practice","body":"کدام موضوع برای گفت‌وگو با تیم درمان مناسب است؟\nمزایا و عوارض احتمالی\nتضمین نتیجه برای هر فرد"},
+  {"id":"ect-assessment","kind":"assessment","parent_id":"ect","title":"ارزیابی پایانی ارتباط با بیمار","title_en":"Final assessment on patient communication","body":"در یک سناریوی آموزشی توضیح دهید چگونه پرسش‌های بیمار را ثبت و به تیم درمان ارجاع می‌دهید."}
+]
