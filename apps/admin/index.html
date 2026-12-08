@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>مدیریت محتوای مایندمتر نورو</title>
+  <link rel="stylesheet" href="/admin/panel.css">
+  <script src="/admin/panel.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>مدیریت محتوای مایندمتر نورو</h1>
+    <p id="status" role="status"></p>
+    <form id="login">
+      <label>نام کاربری <input name="username" autocomplete="username" required></label>
+      <label>گذرواژه <input name="password" type="password" autocomplete="current-password" required></label>
+      <button>ورود</button>
+    </form>
+    <section id="workspace" hidden>
+      <button id="logout" type="button">خروج</button>
+      <form id="draft" hidden>
+        <h2>ایجاد نسخهٔ پیش‌نویس</h2>
+        <label>شناسه <input name="id" dir="ltr" required pattern="[a-zA-Z0-9_\-]{1,100}"></label>
+        <label>نوع <select name="kind"></select></label>
+        <label>شناسهٔ محتوای والد <input name="parent_id" dir="ltr"></label>
+        <label>عنوان فارسی <input name="title" required maxlength="240"></label>
+        <label>عنوان انگلیسی <input name="title_en" dir="ltr" maxlength="240"></label>
+        <label>متن آموزشی <textarea name="body" rows="8"></textarea></label>
+        <button>ذخیرهٔ پیش‌نویس</button>
+      </form>
+      <h2>نسخه‌های محتوا</h2>
+      <div id="revisions"></div>
+    </section>
+  </main>
+</body>
+</html>

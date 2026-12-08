@@ -1,0 +1,14 @@
+:root {
+    color-scheme: light dark;
+    font: 1rem/1.6 system-ui, sans-serif;
+    background: light-dark(#edf6f5, #101e2b);
+    color: light-dark(#132d43, #e1eef2);
+}
+main { max-width: 64rem; margin: auto; padding: 1.5rem; }
+form, article { background: light-dark(#fff, #192e3c); border-radius: 1rem; padding: 1rem; margin-block: 1rem; }
+form { display: grid; gap: .75rem; }
+[hidden] { display: none; }
+label { display: grid; gap: .25rem; }
+input, textarea, select, button { font: inherit; padding: .5rem; border-radius: .4rem; }
+button { background: #00665f; color: #fff; cursor: pointer; border: 0; min-height: 2.75rem; }
+article p { white-space: pre-wrap; overflow-wrap: anywhere; }
