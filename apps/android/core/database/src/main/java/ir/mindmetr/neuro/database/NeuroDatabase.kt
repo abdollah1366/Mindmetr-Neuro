@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.Flow
 data class CachedContent(
     @PrimaryKey val id: String, val kind: String, val parentId: String?, val title: String,
     val titleEn: String, val body: String, val version: Int, val downloaded: Boolean,
+    val bodyEn: String = "", val audiences: String = "",
 )
 
 @Entity(primaryKeys = ["account", "kind", "item"])

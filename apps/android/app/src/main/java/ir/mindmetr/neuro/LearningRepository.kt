@@ -68,7 +68,7 @@ class LearningRepository @Inject constructor(
         while (next != null) {
             val page = api.content(next)
             entries += page.items.map {
-                CachedContent(it.id, it.kind, it.parentId, it.title, it.titleEn, it.body, it.version, false)
+                CachedContent(it.id, it.kind, it.parentId, it.title, it.titleEn, it.body, it.version, false, it.bodyEn, it.audiences.joinToString(","))
             }
             val offset = page.nextOffset
             check(offset == null || offset > next)

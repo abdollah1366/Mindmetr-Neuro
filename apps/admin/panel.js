@@ -10,6 +10,10 @@ let authorization;
 let role;
 
 for (const kind of kinds) draft.elements.kind.add(new Option(kind, kind));
+for (const [id, label] of Object.entries({
+    family: "بیماران و خانواده‌ها", nursing: "پرستاری", intern: "کارورزان",
+    resident: "دستیاران", psychiatrist: "روان‌پزشکان",
+})) draft.elements.audiences.add(new Option(label, id));
 
 async function request(path, method = "GET", data) {
     const headers = { "Content-Type": "application/json" };
@@ -42,6 +46,12 @@ async function list() {
         const body = document.createElement("p");
         body.textContent = entry.body;
         card.append(title, version, body);
+        if (entry.body_en) {
+            const translation = document.createElement("p");
+            translation.dir = "ltr";
+            translation.textContent = entry.body_en;
+            card.append(translation);
+        }
         const action = actionFor(entry.state);
         if (action) {
             const button = document.createElement("button");
@@ -78,7 +88,9 @@ login.addEventListener("submit", async event => {
 
 draft.addEventListener("submit", async event => {
     event.preventDefault();
-    const data = Object.fromEntries(new FormData(draft));
+    const form = new FormData(draft);
+    const data = Object.fromEntries(form);
+    data.audiences = form.getAll("audiences");
     data.parent_id ||= null;
     data.correct_option = data.correct_option ? Number(data.correct_option) - 1 : null;
     try {

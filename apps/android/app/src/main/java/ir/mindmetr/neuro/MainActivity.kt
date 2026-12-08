@@ -181,13 +181,17 @@ private fun NeuroNavigation(vm: NeuroViewModel, english: Boolean, incoming: Pair
                     composable(Destination.HOME.route) {
                         Screen {
                             Header(R.string.overview)
-                            val audience = audiences[profile?.audience] ?: R.string.family
-                            SectionCard(stringResource(audience)) {
+                            val audienceId = profile?.audience ?: "family"
+                            SectionCard(stringResource(audiences.getValue(audienceId))) {
                                 Button(onClick = { nav.navigate(Destination.LEARNING.route) }) {
                                     Text(stringResource(R.string.continue_learning))
                                 }
                             }
-                            ContentList(content.filter { it.kind == "module" }, english, loading, failed, nav, vm::refresh)
+                            val recommended = content.filter { audienceId in it.audiences.split(",") }
+                            val dashboard = (recommended + content.filter {
+                                it.kind == "module" && it.audiences.isBlank()
+                            }).distinctBy { it.id }
+                            ContentList(dashboard, english, loading, failed, nav, vm::refresh)
                         }
                     }
                     composable(Destination.LEARNING.route) {
@@ -243,7 +247,7 @@ private fun NeuroNavigation(vm: NeuroViewModel, english: Boolean, incoming: Pair
                                 }
                             } else {
                                 Text(item.label(english), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
-                                ContentDetail(item, learning, vm)
+                                ContentDetail(item, english, learning, vm)
                                 val children = content.filter { it.parentId == item.id }
                                 if (children.isNotEmpty()) ContentList(children, english, false, false, nav, vm::refresh)
                             }
@@ -302,16 +306,17 @@ private fun ContentList(
 }
 
 @Composable
-private fun ContentDetail(item: CachedContent, learning: LearningState, vm: NeuroViewModel) {
+private fun ContentDetail(item: CachedContent, english: Boolean, learning: LearningState, vm: NeuroViewModel) {
+    val body = if (english) item.bodyEn.ifBlank { item.body } else item.body
     when (item.kind) {
-        "quiz", "assessment" -> Quiz(item, learning, vm)
+        "quiz", "assessment" -> Quiz(item, body, learning, vm)
         "flashcard" -> {
             var revealed by rememberSaveable(item.id) { mutableStateOf(false) }
-            if (revealed) Text(item.body)
+            if (revealed) Text(body)
             else Button(onClick = { revealed = true }) { Text(stringResource(R.string.reveal)) }
         }
         else -> {
-            item.body.lineSequence().filter { it.isNotBlank() }.forEach { line ->
+            body.lineSequence().filter { it.isNotBlank() }.forEach { line ->
                 when {
                     line.startsWith("image:https://") -> Illustration(line.removePrefix("image:"), item.title)
                     line.startsWith("video:https://") -> LessonVideo(line.removePrefix("video:"))
@@ -336,8 +341,8 @@ private fun ContentDetail(item: CachedContent, learning: LearningState, vm: Neur
 }
 
 @Composable
-private fun Quiz(item: CachedContent, learning: LearningState, vm: NeuroViewModel) {
-    val lines = item.body.lineSequence().filter { it.isNotBlank() }.toList()
+private fun Quiz(item: CachedContent, body: String, learning: LearningState, vm: NeuroViewModel) {
+    val lines = body.lineSequence().filter { it.isNotBlank() }.toList()
     Text(lines.firstOrNull().orEmpty())
     var selected by rememberSaveable(item.id) { mutableIntStateOf(-1) }
     lines.drop(1).forEachIndexed { index, option ->
@@ -351,7 +356,7 @@ private fun Quiz(item: CachedContent, learning: LearningState, vm: NeuroViewMode
         .filter { it.key.first == "attempt" && it.value.startsWith(latestPrefix) }
         .map { it.value.removePrefix(latestPrefix) }
     if (result.isNotEmpty()) Text(stringResource(if ("pass" in result) R.string.assessment_pass else R.string.assessment_retry))
-    Button(onClick = { vm.queue("attempt", UUID.randomUUID().toString(), "${item.id}:$selected"); selected = -1 }, enabled = selected >= 0) {
+    Button(onClick = { vm.queue("attempt", UUID.randomUUID().toString(), "${item.id}:${item.version}:$selected"); selected = -1 }, enabled = selected >= 0) {
         Text(stringResource(R.string.quiz_submit))
     }
 }

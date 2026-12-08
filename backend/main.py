@@ -1,5 +1,6 @@
 import hashlib
 import hmac
+import json
 import os
 import secrets
 import sqlite3
@@ -115,6 +116,8 @@ class ContentInput(BaseModel):
     title: Annotated[str, Field(min_length=1, max_length=240)]
     title_en: Annotated[str, Field(max_length=240)] = ""
     body: Annotated[str, Field(max_length=200000)]
+    body_en: Annotated[str, Field(max_length=200000)] = ""
+    audiences: Annotated[list[Audience], Field(max_length=5)] = []
 
 
 class EditorialInput(ContentInput):
@@ -168,6 +171,10 @@ class LinkCode(BaseModel):
 class LinkRequest(BaseModel):
     token: str
     telegram_id: Annotated[str, Field(pattern=r"^[0-9]{1,20}$")]
+
+
+def content_payload(row):
+    return {**dict(row), "audiences": json.loads(row["audiences"])}
 
 
 def issue(conn, account_id, family=None):
@@ -292,7 +299,7 @@ def content(
             AND (instr(title, ?) > 0 OR instr(lower(title_en), lower(?)) > 0 OR ? = '')
             ORDER BY id LIMIT ? OFFSET ?
         """, (kind, kind, parent_id, parent_id, q, q, q, limit + 1, offset)).fetchall()
-    return ContentPage(items=[dict(row) for row in rows[:limit]], next_offset=offset + limit if len(rows) > limit else None)
+    return ContentPage(items=[content_payload(row) for row in rows[:limit]], next_offset=offset + limit if len(rows) > limit else None)
 
 
 @app.get(API + "/content/{item}", response_model=Content)
@@ -301,7 +308,7 @@ def content_item(item: str):
         row = conn.execute(PUBLIC + " AND id = ?", (item,)).fetchone()
     if row is None:
         raise HTTPException(404, "Published content not found")
-    return dict(row)
+    return content_payload(row)
 
 
 def audit(conn, item, version, actor, state):
@@ -315,7 +322,7 @@ def audit(conn, item, version, actor, state):
 def revisions(user: Current):
     require(user, "admin", "editor", "reviewer")
     with database() as conn:
-        return [dict(row) for row in conn.execute("SELECT * FROM revision ORDER BY id, version DESC")]
+        return [content_payload(row) for row in conn.execute("SELECT * FROM revision ORDER BY id, version DESC")]
 
 
 @app.post(API + "/editorial", response_model=EditorialRevision, status_code=201)
@@ -325,6 +332,8 @@ def draft(data: EditorialInput, user: Current):
     if data.kind in {"quiz", "assessment"}:
         if len(options) < 2 or data.correct_option is None or data.correct_option >= len(options):
             raise HTTPException(422, "Assessment must have at least two options and a correct option")
+        if data.body_en and len([line for line in data.body_en.splitlines() if line.strip()]) != len(options) + 1:
+            raise HTTPException(422, "English assessment options must match the Persian option order")
     elif data.correct_option is not None:
         raise HTTPException(422, "Only assessments and quizzes have answer keys")
     with database(True) as conn:
@@ -339,9 +348,10 @@ def draft(data: EditorialInput, user: Current):
             raise HTTPException(422, "Invalid content parent")
         version = previous["version"] + 1 if previous else 1
         conn.execute(
-            """INSERT INTO revision (id, version, kind, parent_id, title, title_en, body, author, state, correct_option)
-               VALUES (?,?,?,?,?,?,?,?,?,?)""",
-            (data.id, version, data.kind, data.parent_id, data.title, data.title_en, data.body, user["id"], "draft", data.correct_option),
+            """INSERT INTO revision (id, version, kind, parent_id, title, title_en, body, author, state, correct_option, body_en, audiences)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (data.id, version, data.kind, data.parent_id, data.title, data.title_en, data.body,
+             user["id"], "draft", data.correct_option, data.body_en, json.dumps(data.audiences)),
         )
         audit(conn, data.id, version, user["id"], "draft")
     return EditorialRevision(**data.model_dump(), version=version, state="draft")
@@ -372,7 +382,7 @@ def transition(item: str, version: int, action: Literal["submit", "approve", "pu
             raise HTTPException(409, "Current medical approval required")
         conn.execute("UPDATE revision SET state = ?, reviewer = ? WHERE id = ? AND version = ?", (state, reviewer, item, version))
         audit(conn, item, version, user["id"], state)
-    return {**dict(row), "state": state}
+    return {**content_payload(row), "state": state}
 
 
 def award_certificate(conn, account_id, assessment):
@@ -417,11 +427,17 @@ def sync(conn, account_id, events):
                 continue
         assessment = None
         if event.kind == "attempt":
-            assessment_id, separator, answer = value.partition(":")
+            fields = value.split(":")
+            if len(fields) != 3:
+                conflicts.append(event.id)
+                continue
+            assessment_id, submitted_version, answer = fields
             assessment = conn.execute(
-                PUBLIC + " AND id = ? AND kind IN ('quiz','assessment')", (assessment_id,)
+                """SELECT * FROM revision WHERE id = ? AND version = ?
+                   AND state = 'published' AND kind IN ('quiz','assessment')""",
+                (assessment_id, submitted_version),
             ).fetchone()
-            if not separator or not answer.isascii() or not answer.isdecimal() or len(answer) > 2 or not assessment:
+            if not answer.isascii() or not answer.isdecimal() or len(answer) > 2 or not assessment:
                 conflicts.append(event.id)
                 continue
             options = [line for line in assessment["body"].splitlines() if line.strip()][1:]

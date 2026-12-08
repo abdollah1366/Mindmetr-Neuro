@@ -7,6 +7,7 @@ import kotlinx.serialization.Serializable
     val id: String, val kind: String, @SerialName("parent_id") val parentId: String? = null,
     val title: String, @SerialName("title_en") val titleEn: String,
     val body: String, val version: Int, val state: String,
+    @SerialName("body_en") val bodyEn: String = "", val audiences: List<String> = emptyList(),
 )
 
 @Serializable data class ContentPage(
