@@ -1,0 +1,26 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      MINDMETR_DB: /data/mindmetr.sqlite3
+      MINDMETR_BOT_API_KEY: ${MINDMETR_BOT_API_KEY:-}
+    volumes:
+      - database:/data
+    ports:
+      - "127.0.0.1:3000:3000"
+  telegram:
+    profiles: [telegram]
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: ["python", "apps/telegram/bot.py"]
+    environment:
+      MINDMETR_API_URL: http://api:3000/api/v1/
+      MINDMETR_BOT_API_KEY: ${MINDMETR_BOT_API_KEY:-}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+    depends_on:
+      - api
+volumes:
+  database:
