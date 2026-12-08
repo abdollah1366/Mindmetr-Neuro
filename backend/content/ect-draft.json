@@ -98,5 +98,118 @@
     "body": "در یک سناریوی آموزشی چگونه پرسش‌های بیمار را پیگیری می‌کنید؟\nثبت پرسش و ارجاع به تیم درمان\nحذف پرسش از مستندات",
     "correct_option": 0,
     "body_en": "In a practice scenario, how should a patient question be followed up?\nDocument it and refer it to the treating team\nRemove it from the documentation"
+  },
+  {
+    "id": "ect-treatment-day",
+    "kind": "chapter",
+    "parent_id": "ect",
+    "title": "روز درمان و پیگیری",
+    "title_en": "Treatment day and follow-up",
+    "body": "",
+    "body_en": ""
+  },
+  {
+    "id": "ect-care-pathway",
+    "kind": "lesson",
+    "parent_id": "ect-treatment-day",
+    "title": "قبل و بعد از جلسه چه می‌شود؟",
+    "title_en": "What happens before and after a session?",
+    "body": "از تیم درمان بخواهید مسیر پذیرش، ارزیابی، دورهٔ بهبودی و پیگیری را برای شما توضیح دهد. از مرکز درمان بپرسید کدام دستورها برای شما کاربرد دارد و چگونه می‌توانید در صورت نگرانی تماس بگیرید.",
+    "body_en": "Ask the treating team to explain admission, evaluation, recovery, and follow-up. Ask the center which instructions apply to you and how to get in touch if you have concerns.",
+    "audiences": [
+      "family"
+    ]
+  },
+  {
+    "id": "ect-recovery-questions",
+    "kind": "lesson",
+    "parent_id": "ect-treatment-day",
+    "title": "گفت‌وگو دربارهٔ بهبودی و حافظه",
+    "title_en": "Discussing recovery and memory",
+    "body": "تجربهٔ بهبودی در افراد متفاوت است. تغییرات حافظه یا تمرکز را با زمان شروع و تأثیر بر کارهای روزمره به تیم درمان گزارش کنید. می‌توانید از تیم درمان بخواهید نکات پیگیری را مکتوب کند.",
+    "body_en": "Recovery experiences vary. Tell the treating team when a memory or concentration change started and how it affects daily activities. You can ask the team for written follow-up instructions.",
+    "audiences": [
+      "family",
+      "nursing"
+    ]
+  },
+  {
+    "id": "ect-team-learning",
+    "kind": "chapter",
+    "parent_id": "ect",
+    "title": "یادگیری برای اعضای تیم درمان",
+    "title_en": "Learning for care-team members",
+    "body": "",
+    "body_en": ""
+  },
+  {
+    "id": "ect-handover",
+    "kind": "lesson",
+    "parent_id": "ect-team-learning",
+    "title": "تمرین تحویل و انتقال مسئولیت",
+    "title_en": "Practicing handover and transfer of responsibility",
+    "body": "در تمرین تیمی، ابتدا زمینهٔ مراقبت و سپس نگرانی‌های باز و فرد مسئول پیگیری را مشخص کنید. از دریافت‌کننده بخواهید برداشت خود از موارد پیگیری را به‌اختصار بازگو کند. ساختار تحویل را با فرم و سیاست مرکز هماهنگ کنید.",
+    "body_en": "In a team exercise, identify the care context, open concerns, and who owns follow-up. Ask the receiving team member to summarize the follow-up items. Align the handover with local forms and policy.",
+    "audiences": [
+      "nursing",
+      "intern"
+    ]
+  },
+  {
+    "id": "ect-evidence",
+    "kind": "chapter",
+    "parent_id": "ect",
+    "title": "خواندن شواهد و ارزیابی آموزش",
+    "title_en": "Interpreting evidence and evaluating learning",
+    "body": "",
+    "body_en": ""
+  },
+  {
+    "id": "ect-outcome-literacy",
+    "kind": "lesson",
+    "parent_id": "ect-evidence",
+    "title": "خواندن پیامدهای گزارش‌شده در پژوهش",
+    "title_en": "Reading reported research outcomes",
+    "body": "اندازه‌گیری پاسخ کوتاه‌مدت، پیامدهای پیگیری و عوارض به روش‌های متفاوتی انجام می‌شود. در نقد یک مقاله به جمعیت مطالعه، زمان سنجش، داده‌های ازدست‌رفته و تعریف هر پیامد توجه کنید.",
+    "body_en": "Studies measure short-term response, follow-up outcomes, and adverse effects in different ways. When appraising a paper, check its study population, timing, missing data, and outcome definitions.",
+    "audiences": [
+      "resident",
+      "psychiatrist"
+    ]
+  },
+  {
+    "id": "ect-evidence-case",
+    "kind": "case",
+    "parent_id": "ect-evidence",
+    "title": "بحث کلاسی دربارهٔ تعمیم یک مطالعه",
+    "title_en": "Class discussion on generalizability",
+    "body": "یک مطالعه فقط پیامد کوتاه‌مدت را گزارش می‌کند. کدام پرسش‌ها دربارهٔ جمعیت مطالعه و پیگیری برای نقد مقاله باقی می‌ماند؟ پاسخ را در محیط آموزشی با استاد یا همکاران مرور کنید.",
+    "body_en": "A study reports only short-term outcomes. What questions about the population and follow-up remain? Discuss your reasoning with a supervisor or peers.",
+    "audiences": [
+      "resident",
+      "psychiatrist"
+    ]
+  },
+  {
+    "id": "ect-flashcard-handover",
+    "kind": "flashcard",
+    "parent_id": "ect-team-learning",
+    "title": "مسئول پیگیری در تحویل",
+    "title_en": "Follow-up ownership in handover",
+    "body": "مورد باز و فرد مسئول پیگیری آن را مشخص کنید و دریافت پیام را بررسی کنید.",
+    "body_en": "Identify the open issue and who will follow up, then check that the handover was understood.",
+    "audiences": [
+      "nursing",
+      "intern"
+    ]
+  },
+  {
+    "id": "ect-reference-nice-ta59",
+    "kind": "reference",
+    "parent_id": "ect-evidence",
+    "title": "راهنمای NICE دربارهٔ الکتروشوک درمانی",
+    "title_en": "NICE guidance on electroconvulsive therapy",
+    "body": "https://www.nice.org.uk/guidance/ta59",
+    "body_en": "https://www.nice.org.uk/guidance/ta59"
   }
 ]
