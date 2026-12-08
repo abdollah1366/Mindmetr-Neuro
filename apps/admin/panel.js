@@ -38,7 +38,7 @@ async function list() {
         const title = document.createElement("h3");
         title.textContent = entry.title;
         const version = document.createElement("p");
-        version.textContent = [entry.id, entry.version, entry.state].join(" · ");
+        version.textContent = [entry.id, entry.version, entry.state, entry.correct_option === null ? "" : `✓ ${entry.correct_option + 1}`].join(" · ");
         const body = document.createElement("p");
         body.textContent = entry.body;
         card.append(title, version, body);
@@ -80,6 +80,7 @@ draft.addEventListener("submit", async event => {
     event.preventDefault();
     const data = Object.fromEntries(new FormData(draft));
     data.parent_id ||= null;
+    data.correct_option = data.correct_option ? Number(data.correct_option) - 1 : null;
     try {
         await request("editorial", "POST", data);
         draft.reset();

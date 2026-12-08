@@ -37,6 +37,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import retrofit2.HttpException
 
+class ConsentRequiredException : IllegalStateException()
+
 data class LearningState(
     val values: Map<Pair<String, String>, String> = emptyMap(),
     val pending: Int = 0,
@@ -93,16 +95,24 @@ class LearningRepository @Inject constructor(
         dao.clearAccount(account)
     }
 
-    suspend fun profile() = api.profile()
-    suspend fun preferences(audience: String, consent: Boolean) =
-        api.preferences(Preferences(audience, if (consent) "2026-01" else null))
+    suspend fun profile() = api.profile().also { profile ->
+        withContext(Dispatchers.IO) { sessions.consent(profile.id, profile.consent != null) }
+    }
+    suspend fun preferences(audience: String, consent: Boolean) = syncLock.withLock {
+        val updated = api.preferences(Preferences(audience, if (consent) "2026-01" else null))
+        withContext(Dispatchers.IO) { sessions.consent(updated.id, consent) }
+        if (!consent) dao.clearAccount(updated.id)
+        updated
+    }
     suspend fun linkCode() = api.linkToken()
     suspend fun unlink() = api.unlinkTelegram()
 
     suspend fun download(item: String, saved: Boolean) = dao.download(item, saved)
 
     suspend fun queue(kind: String, item: String, value: String) = syncLock.withLock {
-        val account = activeAccount() ?: error("Account required")
+        val session = withContext(Dispatchers.IO) { sessions.current() } ?: error("Account required")
+        if (!session.consent) throw ConsentRequiredException()
+        val account = session.accountId
         val version = dao.version(account, kind, item) ?: 0
         dao.queue(PendingEvent(UUID.randomUUID().toString(), account, kind, item, value, version))
         enqueue()

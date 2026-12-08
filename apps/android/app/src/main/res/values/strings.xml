@@ -62,4 +62,7 @@
     <string name="notice_login">برای ذخیرهٔ این مورد وارد حساب شوید.</string>
     <string name="notice_saved">در دستگاه ذخیره شد.</string>
     <string name="consent_info">از وارد کردن اطلاعات شخصی یا پزشکی بیمار خودداری کنید.</string>
+    <string name="certificates">گواهی‌ها</string>
+    <string name="assessment_pass">پاسخ درست بود.</string>
+    <string name="assessment_retry">پاسخ درست نبود. دوباره تلاش کنید.</string>
 </resources>

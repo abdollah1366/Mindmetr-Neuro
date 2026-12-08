@@ -10,7 +10,7 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 import org.json.JSONObject
 
-data class Session(val access: String, val refresh: String, val accountId: String)
+data class Session(val access: String, val refresh: String, val accountId: String, val consent: Boolean = false)
 
 class TokenVault(context: Context) {
     private val preferences = context.getSharedPreferences("encrypted_session", Context.MODE_PRIVATE)
@@ -35,7 +35,7 @@ class TokenVault(context: Context) {
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, bytes.copyOfRange(0, 12)))
             val data = JSONObject(cipher.doFinal(bytes.copyOfRange(12, bytes.size)).decodeToString())
-            Session(data.getString("access"), data.getString("refresh"), data.getString("account"))
+            Session(data.getString("access"), data.getString("refresh"), data.getString("account"), data.optBoolean("consent"))
         } catch (_: Exception) {
             clear()
             null
@@ -45,7 +45,7 @@ class TokenVault(context: Context) {
     @Synchronized fun save(session: Session) {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, key())
-        val data = JSONObject().put("access", session.access).put("refresh", session.refresh).put("account", session.accountId)
+        val data = JSONObject().put("access", session.access).put("refresh", session.refresh).put("account", session.accountId).put("consent", session.consent)
         val encrypted = cipher.iv + cipher.doFinal(data.toString().encodeToByteArray())
         check(preferences.edit().putString("session", Base64.encodeToString(encrypted, Base64.NO_WRAP)).commit())
     }

@@ -9,7 +9,8 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
-from fastapi.responses import FileResponse
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 Audience = Literal["family", "nursing", "intern", "resident", "psychiatrist"]
@@ -69,6 +70,11 @@ app = FastAPI(title="Mindmetr Neuro", version="1.0.0", lifespan=lifespan, openap
 API = "/api/v1"
 
 
+@app.exception_handler(RequestValidationError)
+async def invalid_request(_, __):
+    return JSONResponse(status_code=422, content={"detail": "Request validation failed"})
+
+
 class Credentials(BaseModel):
     username: Annotated[str, Field(min_length=3, max_length=80, pattern=r"^[a-zA-Z0-9_.-]+$")]
     password: Annotated[str, Field(min_length=12, max_length=128)]
@@ -111,9 +117,17 @@ class ContentInput(BaseModel):
     body: Annotated[str, Field(max_length=200000)]
 
 
+class EditorialInput(ContentInput):
+    correct_option: Annotated[int, Field(ge=0, le=49)] | None = None
+
+
 class Content(ContentInput):
     version: int
     state: str
+
+
+class EditorialRevision(Content):
+    correct_option: int | None = None
 
 
 class ContentPage(BaseModel):
@@ -250,6 +264,11 @@ def profile(user: Current):
 def preferences(data: Preferences, user: Current):
     with database(True) as conn:
         conn.execute("UPDATE account SET audience = ?, consent = ? WHERE id = ?", (data.audience, data.consent, user["id"]))
+        if data.consent is None:
+            conn.execute("DELETE FROM learning WHERE account_id = ?", (user["id"],))
+            conn.execute("DELETE FROM processed_event WHERE account_id = ?", (user["id"],))
+            conn.execute("DELETE FROM telegram_link WHERE account_id = ?", (user["id"],))
+            conn.execute("DELETE FROM link_token WHERE account_id = ?", (user["id"],))
     return {**user, **data.model_dump()}
 
 
@@ -292,16 +311,22 @@ def audit(conn, item, version, actor, state):
     )
 
 
-@app.get(API + "/editorial", response_model=list[Content])
+@app.get(API + "/editorial", response_model=list[EditorialRevision])
 def revisions(user: Current):
     require(user, "admin", "editor", "reviewer")
     with database() as conn:
         return [dict(row) for row in conn.execute("SELECT * FROM revision ORDER BY id, version DESC")]
 
 
-@app.post(API + "/editorial", response_model=Content, status_code=201)
-def draft(data: ContentInput, user: Current):
+@app.post(API + "/editorial", response_model=EditorialRevision, status_code=201)
+def draft(data: EditorialInput, user: Current):
     require(user, "admin", "editor")
+    options = [line for line in data.body.splitlines() if line.strip()][1:]
+    if data.kind in {"quiz", "assessment"}:
+        if len(options) < 2 or data.correct_option is None or data.correct_option >= len(options):
+            raise HTTPException(422, "Assessment must have at least two options and a correct option")
+    elif data.correct_option is not None:
+        raise HTTPException(422, "Only assessments and quizzes have answer keys")
     with database(True) as conn:
         previous = conn.execute(
             "SELECT version, kind, parent_id FROM revision WHERE id = ? ORDER BY version DESC LIMIT 1", (data.id,)
@@ -314,14 +339,15 @@ def draft(data: ContentInput, user: Current):
             raise HTTPException(422, "Invalid content parent")
         version = previous["version"] + 1 if previous else 1
         conn.execute(
-            "INSERT INTO revision (id, version, kind, parent_id, title, title_en, body, author, state) VALUES (?,?,?,?,?,?,?,?,?)",
-            (data.id, version, data.kind, data.parent_id, data.title, data.title_en, data.body, user["id"], "draft"),
+            """INSERT INTO revision (id, version, kind, parent_id, title, title_en, body, author, state, correct_option)
+               VALUES (?,?,?,?,?,?,?,?,?,?)""",
+            (data.id, version, data.kind, data.parent_id, data.title, data.title_en, data.body, user["id"], "draft", data.correct_option),
         )
         audit(conn, data.id, version, user["id"], "draft")
-    return Content(**data.model_dump(), version=version, state="draft")
+    return EditorialRevision(**data.model_dump(), version=version, state="draft")
 
 
-@app.post(API + "/editorial/{item}/{version}/{action}", response_model=Content)
+@app.post(API + "/editorial/{item}/{version}/{action}", response_model=EditorialRevision)
 def transition(item: str, version: int, action: Literal["submit", "approve", "publish"], user: Current):
     previous, state, roles = {
         "submit": ("draft", "submitted", ("editor", "admin")),
@@ -349,7 +375,28 @@ def transition(item: str, version: int, action: Literal["submit", "approve", "pu
     return {**dict(row), "state": state}
 
 
+def award_certificate(conn, account_id, assessment):
+    module = assessment["parent_id"]
+    parent = conn.execute(PUBLIC + " AND id = ? AND kind = 'module'", (module,)).fetchone()
+    if parent is None:
+        return
+    required = conn.execute(PUBLIC + " AND parent_id = ? AND kind = 'assessment'", (module,)).fetchall()
+    results = {row["value"] for row in conn.execute(
+        "SELECT value FROM learning WHERE kind='attempt' AND account_id=?", (account_id,)
+    )}
+    if required and all(f"{item['id']}:{item['version']}:pass" in results for item in required):
+        conn.execute(
+            "INSERT INTO learning VALUES (?, 'certificate', ?, ?, 1) ON CONFLICT DO NOTHING",
+            (account_id, module, secrets.token_hex(16)),
+        )
+
+
 def sync(conn, account_id, events):
+    account = conn.execute("SELECT consent FROM account WHERE id = ?", (account_id,)).fetchone()
+    if account is None:
+        raise HTTPException(401, "Account no longer exists")
+    if account["consent"] is None:
+        raise HTTPException(403, "Learning sync consent required")
     accepted, conflicts = [], []
     for event in events:
         seen = conn.execute("SELECT 1 FROM processed_event WHERE account_id = ? AND id = ?", (account_id, event.id)).fetchone()
@@ -362,11 +409,28 @@ def sync(conn, account_id, events):
         ).fetchone()
         version = row["version"] if row else 0
         value = event.value
-        if event.kind == "progress":
-            if value != "complete":
+        if event.kind in {"bookmark", "progress"}:
+            target = conn.execute(PUBLIC + " AND id = ?", (event.item,)).fetchone()
+            expected = {"progress": {"complete"}, "bookmark": {"true", "false"}}[event.kind]
+            if target is None or value not in expected:
                 conflicts.append(event.id)
                 continue
-        elif version != event.base_version:
+        assessment = None
+        if event.kind == "attempt":
+            assessment_id, separator, answer = value.partition(":")
+            assessment = conn.execute(
+                PUBLIC + " AND id = ? AND kind IN ('quiz','assessment')", (assessment_id,)
+            ).fetchone()
+            if not separator or not answer.isascii() or not answer.isdecimal() or len(answer) > 2 or not assessment:
+                conflicts.append(event.id)
+                continue
+            options = [line for line in assessment["body"].splitlines() if line.strip()][1:]
+            if int(answer) >= len(options) or assessment["correct_option"] is None or row is not None:
+                conflicts.append(event.id)
+                continue
+            passed = int(answer) == assessment["correct_option"]
+            value = f"{assessment_id}:{assessment['version']}:{'pass' if passed else 'fail'}"
+        if event.kind != "progress" and version != event.base_version:
             conflicts.append(event.id)
             continue
         conn.execute(
@@ -376,6 +440,8 @@ def sync(conn, account_id, events):
         )
         conn.execute("INSERT INTO processed_event VALUES (?,?)", (account_id, event.id))
         accepted.append(event.id)
+        if assessment and passed and assessment["kind"] == "assessment":
+            award_certificate(conn, account_id, assessment)
     records = conn.execute("SELECT kind, item, value, version FROM learning WHERE account_id = ?", (account_id,)).fetchall()
     return SyncResult(records=[dict(row) for row in records], accepted=accepted, conflicts=conflicts)
 
@@ -388,9 +454,13 @@ def learning(request: SyncRequest, user: Current):
 
 @app.post(API + "/telegram/link-token", response_model=LinkCode)
 def create_link(user: Current):
+    if user["consent"] is None:
+        raise HTTPException(403, "Learning sync consent required")
     token = secrets.token_urlsafe(24)
     now = int(time.time())
     with database(True) as conn:
+        if not conn.execute("SELECT consent FROM account WHERE id = ?", (user["id"],)).fetchone()["consent"]:
+            raise HTTPException(403, "Learning sync consent required")
         conn.execute("DELETE FROM link_token WHERE account_id = ? OR expires <= ?", (user["id"], now))
         conn.execute("INSERT INTO link_token VALUES (?,?,?)", (digest(token), user["id"], now + 300))
     return LinkCode(token=token, expires_in=300)

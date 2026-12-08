@@ -32,13 +32,16 @@ class Sessions @Inject constructor(val vault: TokenVault) {
     fun save(session: Session) = synchronized(lock) { vault.save(session) }
     fun clear() = synchronized(lock) { vault.clear() }
 
+    fun consent(accountId: String, granted: Boolean) = synchronized(lock) {
+        vault.read()?.takeIf { it.accountId == accountId }?.let { vault.save(it.copy(consent = granted)) }
+    }
+
     fun renew(failed: String, request: (Session) -> Tokens?): Session? = synchronized(lock) {
         val active = vault.read() ?: return@synchronized null
         if (failed != active.access) return@synchronized null
         val renewed = request(active)?.session() ?: return@synchronized null
         if (renewed.accountId != active.accountId) return@synchronized null
-        vault.save(renewed)
-        renewed
+        renewed.copy(consent = active.consent).also(vault::save)
     }
 }
 

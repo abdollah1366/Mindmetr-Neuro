@@ -7,6 +7,6 @@
   {"id":"ect-clinical-case","kind":"case","parent_id":"ect","title":"تمرین گفت‌وگو درباره حافظه","title_en":"Case discussion about memory","body":"فردی در جلسه آموزش درباره تغییرات حافظه سؤال می‌کند. چگونه نگرانی او را ثبت و برای گفت‌وگو با تیم درمان پیگیری می‌کنید؟"},
   {"id":"ect-flashcard","kind":"flashcard","parent_id":"ect","title":"رضایت آگاهانه","title_en":"Informed consent","body":"گفت‌وگویی درباره مزایا، خطرات، گزینه‌ها و پرسش‌های فرد، مطابق الزامات محلی."},
   {"id":"ect-reference-nice","kind":"reference","parent_id":"ect","title":"منبع علمی NICE","title_en":"NICE clinical guidance","body":"https://www.nice.org.uk/guidance/ng222/chapter/recommendations#electroconvulsive-therapy-for-depression"},
-  {"id":"ect-quiz-consent","kind":"quiz","parent_id":"ect","title":"تمرین رضایت آگاهانه","title_en":"Informed consent practice","body":"کدام موضوع برای گفت‌وگو با تیم درمان مناسب است؟\nمزایا و عوارض احتمالی\nتضمین نتیجه برای هر فرد"},
-  {"id":"ect-assessment","kind":"assessment","parent_id":"ect","title":"ارزیابی پایانی ارتباط با بیمار","title_en":"Final assessment on patient communication","body":"در یک سناریوی آموزشی توضیح دهید چگونه پرسش‌های بیمار را ثبت و به تیم درمان ارجاع می‌دهید."}
+  {"id":"ect-quiz-consent","kind":"quiz","parent_id":"ect","title":"تمرین رضایت آگاهانه","title_en":"Informed consent practice","body":"کدام موضوع برای گفت‌وگو با تیم درمان مناسب است؟\nمزایا و عوارض احتمالی\nتضمین نتیجه برای هر فرد","correct_option":0},
+  {"id":"ect-assessment","kind":"assessment","parent_id":"ect","title":"ارزیابی پایانی ارتباط با بیمار","title_en":"Final assessment on patient communication","body":"در یک سناریوی آموزشی چگونه پرسش‌های بیمار را پیگیری می‌کنید؟\nثبت پرسش و ارجاع به تیم درمان\nحذف پرسش از مستندات","correct_option":0}
 ]

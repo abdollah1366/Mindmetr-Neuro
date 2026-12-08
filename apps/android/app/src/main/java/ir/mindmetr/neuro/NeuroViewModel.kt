@@ -50,7 +50,11 @@ class NeuroViewModel @Inject constructor(
             account.value = repository.activeAccount()
             repository.schedule()
             repository.enqueue()
-            if (account.value != null) profileState.value = runCatching { repository.profile() }.getOrNull()
+            if (account.value != null) {
+                try { profileState.value = repository.profile() }
+                catch (_: java.io.IOException) { /* The encrypted session supports offline learning. */ }
+                catch (_: HttpException) { /* The user can retry after reconnecting. */ }
+            }
         }
         viewModelScope.launch {
             account.collectLatest { id ->
@@ -68,7 +72,10 @@ class NeuroViewModel @Inject constructor(
             try {
                 repository.refreshCatalog()
                 catalogError.value = false
-                if (account.value != null) repository.enqueue()
+                if (account.value != null) {
+                    repository.enqueue()
+                    if (profileState.value == null) profileState.value = repository.profile()
+                }
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
@@ -115,6 +122,7 @@ class NeuroViewModel @Inject constructor(
         } catch (error: Exception) {
             notices.emit(when (error) {
                 is java.io.IOException -> UiNotice.NETWORK
+                is ConsentRequiredException -> UiNotice.AUTH
                 is HttpException -> when (error.code()) {
                     401, 403 -> UiNotice.AUTH
                     409 -> UiNotice.CONFLICT

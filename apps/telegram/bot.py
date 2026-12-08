@@ -42,12 +42,23 @@ def command(client, telegram_id, text):
             "base_version": existing["version"] if existing else 0,
         }]})
         return "ثبت شد." if not result["conflicts"] else "این مورد هم‌زمان تغییر کرد. دوباره تلاش کنید."
-    if name == "/progress":
+    if name in {"/progress", "/bookmarks", "/certificates", "/results"}:
         records = backend(client, "POST", f"telegram/{telegram_id}/sync", json={"events": []})["records"]
-        return f"درس‌های تکمیل‌شده: {sum(record['kind'] == 'progress' for record in records)}"
+        if name == "/progress":
+            return f"درس‌های تکمیل‌شده: {sum(record['kind'] == 'progress' for record in records)}"
+        if name == "/bookmarks":
+            lines = [f"{PUBLIC}/lesson/{record['item']}" for record in records
+                     if record["kind"] == "bookmark" and record["value"] == "true"]
+        elif name == "/certificates":
+            lines = [f"{PUBLIC}/module/{record['item']} · {record['value']}" for record in records
+                     if record["kind"] == "certificate"]
+        else:
+            lines = [record["value"] for record in records if record["kind"] == "attempt"]
+        return "\n".join(lines[-20:]) or "موردی ثبت نشده است."
     return (
         "مایندمتر نورو\n/lessons — درس‌ها\n/lesson شناسه — باز کردن درس\n"
         "/complete شناسه — ثبت تکمیل\n/bookmark شناسه — نشانک\n/progress — پیشرفت"
+        "\n/bookmarks — نشانک‌ها\n/certificates — گواهی‌ها\n/results — نتایج آزمون"
         "\nاطلاعات شخصی یا پزشکی خود را در این گفتگو وارد نکنید."
     )
 

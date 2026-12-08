@@ -9,6 +9,7 @@ plugins {
 android {
     namespace = "ir.mindmetr.neuro"
     compileSdk = 36
+    buildToolsVersion = "36.0.0"
     defaultConfig {
         applicationId = "ir.mindmetr.neuro"
         minSdk = 26

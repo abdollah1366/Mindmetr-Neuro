@@ -215,6 +215,15 @@ private fun NeuroNavigation(vm: NeuroViewModel, english: Boolean, incoming: Pair
                             Header(R.string.progress)
                             Text(stringResource(R.string.pending, learning.pending))
                             ContentList(content.filter { learning.values["progress" to it.id] == "complete" }, english, false, false, nav, vm::refresh)
+                            Header(R.string.certificates)
+                            val certificates = learning.values.filterKeys { it.first == "certificate" }
+                            if (certificates.isEmpty()) Text(stringResource(R.string.empty))
+                            certificates.forEach { (key, code) ->
+                                val module = content.firstOrNull { it.id == key.second }
+                                SectionCard(module?.label(english) ?: key.second) {
+                                    SelectionContainer { Text(code) }
+                                }
+                            }
                             Header(R.string.bookmarks)
                             ContentList(content.filter { learning.values["bookmark" to it.id] == "true" }, english, false, false, nav, vm::refresh)
                             Header(R.string.downloads)
@@ -295,20 +304,11 @@ private fun ContentList(
 @Composable
 private fun ContentDetail(item: CachedContent, learning: LearningState, vm: NeuroViewModel) {
     when (item.kind) {
-        "quiz" -> Quiz(item, vm)
+        "quiz", "assessment" -> Quiz(item, learning, vm)
         "flashcard" -> {
             var revealed by rememberSaveable(item.id) { mutableStateOf(false) }
             if (revealed) Text(item.body)
             else Button(onClick = { revealed = true }) { Text(stringResource(R.string.reveal)) }
-        }
-        "assessment" -> {
-            Text(item.body)
-            var answer by rememberSaveable(item.id) { mutableStateOf("") }
-            OutlinedTextField(answer, { answer = it.take(1000) }, label = { Text(stringResource(R.string.case_note)) })
-            Button(
-                onClick = { vm.queue("attempt", UUID.randomUUID().toString(), "${item.id}:$answer"); answer = "" },
-                enabled = answer.isNotBlank(),
-            ) { Text(stringResource(R.string.quiz_submit)) }
         }
         else -> {
             item.body.lineSequence().filter { it.isNotBlank() }.forEach { line ->
@@ -336,7 +336,7 @@ private fun ContentDetail(item: CachedContent, learning: LearningState, vm: Neur
 }
 
 @Composable
-private fun Quiz(item: CachedContent, vm: NeuroViewModel) {
+private fun Quiz(item: CachedContent, learning: LearningState, vm: NeuroViewModel) {
     val lines = item.body.lineSequence().filter { it.isNotBlank() }.toList()
     Text(lines.firstOrNull().orEmpty())
     var selected by rememberSaveable(item.id) { mutableIntStateOf(-1) }
@@ -346,7 +346,12 @@ private fun Quiz(item: CachedContent, vm: NeuroViewModel) {
             Text(option)
         }
     }
-    Button(onClick = { vm.queue("attempt", UUID.randomUUID().toString(), "${item.id}:$selected") }, enabled = selected >= 0) {
+    val latestPrefix = "${item.id}:${item.version}:"
+    val result = learning.values.entries
+        .filter { it.key.first == "attempt" && it.value.startsWith(latestPrefix) }
+        .map { it.value.removePrefix(latestPrefix) }
+    if (result.isNotEmpty()) Text(stringResource(if ("pass" in result) R.string.assessment_pass else R.string.assessment_retry))
+    Button(onClick = { vm.queue("attempt", UUID.randomUUID().toString(), "${item.id}:$selected"); selected = -1 }, enabled = selected >= 0) {
         Text(stringResource(R.string.quiz_submit))
     }
 }

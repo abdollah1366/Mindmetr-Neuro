@@ -62,4 +62,7 @@
     <string name="notice_login">Sign in to save this item.</string>
     <string name="notice_saved">Saved on this device.</string>
     <string name="consent_info">Avoid entering personal or patient medical information.</string>
+    <string name="certificates">Certificates</string>
+    <string name="assessment_pass">Correct answer.</string>
+    <string name="assessment_retry">Incorrect answer. Try again.</string>
 </resources>
