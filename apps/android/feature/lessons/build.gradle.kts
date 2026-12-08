@@ -20,3 +20,9 @@ dependencies {
     api(libs.compose.ui)
     implementation(project(":core:designsystem"))
 }
+dependencies {
+    implementation(libs.coil)
+    implementation(libs.coil.network)
+    implementation(libs.media.player)
+    implementation(libs.media.ui)
+}
