@@ -49,7 +49,7 @@ class LearningRepository @Inject constructor(
     private val api: NeuroApi,
     private val sessions: Sessions,
     database: NeuroDatabase,
-    @ApplicationContext private val context: Context,
+    @param:ApplicationContext private val context: Context,
 ) {
     private val dao = database.neuro()
     private val syncLock = Mutex()
@@ -90,13 +90,17 @@ class LearningRepository @Inject constructor(
 
     suspend fun signOut(delete: Boolean) = syncLock.withLock {
         val account = activeAccount() ?: return
-        if (delete) api.deleteAccount() else api.logout()
+        if (delete) api.deleteAccount() else {
+            try { api.logout() }
+            catch (error: HttpException) { if (error.code() != 401) throw error }
+        }
         withContext(Dispatchers.IO) { sessions.clear() }
         dao.clearAccount(account)
     }
 
     suspend fun profile() = api.profile().also { profile ->
         withContext(Dispatchers.IO) { sessions.consent(profile.id, profile.consent != null) }
+        if (profile.consent == null) dao.clearAccount(profile.id)
     }
     suspend fun preferences(audience: String, consent: Boolean) = syncLock.withLock {
         val updated = api.preferences(Preferences(audience, if (consent) "2026-01" else null))

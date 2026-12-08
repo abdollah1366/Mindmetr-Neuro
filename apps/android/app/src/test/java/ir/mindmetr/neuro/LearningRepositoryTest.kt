@@ -9,12 +9,15 @@ import ir.mindmetr.neuro.model.Content
 import ir.mindmetr.neuro.model.ContentPage
 import ir.mindmetr.neuro.network.NeuroApi
 import java.io.IOException
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class LearningRepositoryTest {
-    private val dao = mockk<NeuroDao>(relaxUnitFun = true)
+    private val dao = mockk<NeuroDao>(relaxUnitFun = true) {
+        every { catalog() } returns flowOf(emptyList())
+    }
     private val database = mockk<NeuroDatabase> { every { neuro() } returns dao }
     private val api = mockk<NeuroApi>()
     private val repository = LearningRepository(api, mockk(), database, mockk<Context>())

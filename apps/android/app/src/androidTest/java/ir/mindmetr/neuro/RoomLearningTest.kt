@@ -15,7 +15,8 @@ import org.junit.Test
 class RoomLearningTest {
     @Test fun acknowledgedMutationDoesNotRemoveReplacementOrOtherAccount() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        Room.inMemoryDatabaseBuilder(context, NeuroDatabase::class.java).build().use { database ->
+        val database = Room.inMemoryDatabaseBuilder(context, NeuroDatabase::class.java).build()
+        try {
             val dao = database.neuro()
             val old = PendingEvent("old", "a", "bookmark", "lesson", "true", 0)
             dao.queue(old)
@@ -28,6 +29,8 @@ class RoomLearningTest {
             dao.clearAccount("a")
             assertTrue(dao.pending("a").isEmpty())
             assertEquals(1, dao.pending("b").size)
+        } finally {
+            database.close()
         }
     }
 }

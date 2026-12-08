@@ -74,7 +74,9 @@ class NeuroViewModel @Inject constructor(
                 catalogError.value = false
                 if (account.value != null) {
                     repository.enqueue()
-                    if (profileState.value == null) profileState.value = repository.profile()
+                    try { profileState.value = repository.profile() }
+                    catch (_: java.io.IOException) { /* Keep the last known profile. */ }
+                    catch (_: HttpException) { /* Content is still available. */ }
                 }
             } catch (error: CancellationException) {
                 throw error
