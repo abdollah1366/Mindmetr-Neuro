@@ -8,6 +8,13 @@ import httpx
 
 API = os.environ.get("MINDMETR_API_URL", "http://127.0.0.1:3000/api/v1/")
 PUBLIC = "https://neuro.mindmetr.ir"
+AUDIENCES = {
+    "family": "بیماران و خانواده‌ها",
+    "nursing": "پرستاری",
+    "intern": "کارورزان پزشکی",
+    "resident": "دستیاران روان‌پزشکی",
+    "psychiatrist": "روان‌پزشکان",
+}
 
 
 def backend(client, method, path, **kwargs):
@@ -42,6 +49,16 @@ def command(client, telegram_id, text):
             "base_version": existing["version"] if existing else 0,
         }]})
         return "ثبت شد." if not result["conflicts"] else "این مورد هم‌زمان تغییر کرد. دوباره تلاش کنید."
+    if name == "/audience":
+        path = f"telegram/{telegram_id}/preferences"
+        if argument in AUDIENCES:
+            current = backend(client, "PATCH", path, json={"audience": argument})
+        elif argument:
+            return "یکی از گزینه‌ها را انتخاب کنید: " + "، ".join(AUDIENCES)
+        else:
+            current = backend(client, "GET", path)
+        options = "، ".join(AUDIENCES)
+        return f"گروه شما: {AUDIENCES[current['audience']]}\nبرای تغییر، پس از /audience یکی از گزینه‌ها را وارد کنید: {options}"
     if name in {"/progress", "/bookmarks", "/certificates", "/results"}:
         records = backend(client, "POST", f"telegram/{telegram_id}/sync", json={"events": []})["records"]
         if name == "/progress":
@@ -58,7 +75,7 @@ def command(client, telegram_id, text):
     return (
         "مایندمتر نورو\n/lessons — درس‌ها\n/lesson شناسه — باز کردن درس\n"
         "/complete شناسه — ثبت تکمیل\n/bookmark شناسه — نشانک\n/progress — پیشرفت"
-        "\n/bookmarks — نشانک‌ها\n/certificates — گواهی‌ها\n/results — نتایج آزمون"
+        "\n/bookmarks — نشانک‌ها\n/certificates — گواهی‌ها\n/results — نتایج آزمون\n/audience — گروه آموزشی"
         "\nاطلاعات شخصی یا پزشکی خود را در این گفتگو وارد نکنید."
     )
 

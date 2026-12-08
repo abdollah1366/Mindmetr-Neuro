@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 
 Audience = Literal["family", "nursing", "intern", "resident", "psychiatrist"]
 Kind = Literal["module", "chapter", "lesson", "quiz", "flashcard", "case", "checklist", "reference", "faq", "assessment"]
-LearningKind = Literal["bookmark", "progress", "attempt", "preference"]
+LearningKind = Literal["bookmark", "progress", "attempt"]
 Slug = Annotated[str, Field(pattern=r"^[a-zA-Z0-9_-]{1,100}$")]
 PUBLIC = """
     SELECT r.* FROM revision r WHERE state = 'published'
@@ -166,6 +166,10 @@ class SyncResult(BaseModel):
 class LinkCode(BaseModel):
     token: str
     expires_in: int
+
+
+class TelegramPreferences(BaseModel):
+    audience: Audience
 
 
 class LinkRequest(BaseModel):
@@ -503,13 +507,35 @@ def redeem_link(request: LinkRequest):
         raise HTTPException(409, "Account already linked") from exc
 
 
+def linked_account(conn, telegram_id):
+    row = conn.execute(
+        """SELECT a.id, a.audience FROM telegram_link t
+           JOIN account a ON a.id=t.account_id WHERE t.telegram_id=? AND a.consent IS NOT NULL""",
+        (telegram_id,),
+    ).fetchone()
+    if row is None:
+        raise HTTPException(404, "Telegram account not linked")
+    return row
+
+
 @app.post(API + "/telegram/{telegram_id}/sync", response_model=SyncResult, dependencies=[Depends(telegram_service)])
 def telegram_sync(telegram_id: str, request: SyncRequest):
     with database(True) as conn:
-        row = conn.execute("SELECT account_id FROM telegram_link WHERE telegram_id = ?", (telegram_id,)).fetchone()
-        if row is None:
-            raise HTTPException(404, "Telegram account not linked")
-        return sync(conn, row["account_id"], request.events)
+        return sync(conn, linked_account(conn, telegram_id)["id"], request.events)
+
+
+@app.get(API + "/telegram/{telegram_id}/preferences", response_model=TelegramPreferences, dependencies=[Depends(telegram_service)])
+def linked_preferences(telegram_id: str):
+    with database() as conn:
+        return dict(linked_account(conn, telegram_id))
+
+
+@app.patch(API + "/telegram/{telegram_id}/preferences", response_model=TelegramPreferences, dependencies=[Depends(telegram_service)])
+def update_linked_preferences(telegram_id: str, data: TelegramPreferences):
+    with database(True) as conn:
+        user = linked_account(conn, telegram_id)
+        conn.execute("UPDATE account SET audience = ? WHERE id = ?", (data.audience, user["id"]))
+        return data
 
 
 @app.delete(API + "/telegram/link", status_code=204)
